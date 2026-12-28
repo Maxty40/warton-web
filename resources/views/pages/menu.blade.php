@@ -139,16 +139,11 @@
                             </span>
                         </div>
 
-                        <div class="flex items-center justify-between gap-2">
-                            @if($menu->category)
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-warton-brown/70">
-                                    {{ $menu->category->name }}
-                                </p>
-                            @endif
-                            <p class="text-[11px] text-neutral-500">
-                                {{ number_format($menu->views_count, 0, ',', '.') }}x dilihat
+                        @if($menu->category)
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-warton-brown/70">
+                                {{ $menu->category->name }}
                             </p>
-                        </div>
+                        @endif
 
                         <h2 class="font-bold text-neutral-900 text-base mt-0.5">{{ $menu->name }}</h2>
 

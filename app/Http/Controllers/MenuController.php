@@ -31,7 +31,6 @@ class MenuController extends Controller
             })
             ->orderByRaw("CASE status WHEN 'tersedia' THEN 1 WHEN 'menipis' THEN 2 WHEN 'habis' THEN 3 ELSE 4 END")
             ->orderByDesc('is_featured')
-            ->orderByDesc('views_count')
             ->orderBy('name')
             ->paginate(12)
             ->withQueryString();

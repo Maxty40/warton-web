@@ -16,23 +16,29 @@ class MenuController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('search', ''));
+        $categorySlug = trim((string) $request->query('category', ''));
         $categoryId = (string) $request->query('category_id', '');
         $status = (string) $request->query('status', '');
 
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::orderByRaw("CASE slug WHEN 'ayam' THEN 1 WHEN 'ikan' THEN 2 WHEN 'telur' THEN 3 WHEN 'sayuran' THEN 4 WHEN 'lainnya' THEN 5 ELSE 6 END")
+            ->orderBy('name')
+            ->get();
 
         $menus = Menu::with('category')
             ->when($search !== '', function ($query) use ($search) {
                 $escaped = addcslashes($search, '%_\\');
                 $query->where('name', 'like', "%{$escaped}%");
             })
-            ->when($categoryId !== '', fn ($query) => $query->where('category_id', $categoryId))
+            ->when($categorySlug !== '', function ($query) use ($categorySlug) {
+                $query->whereHas('category', fn ($subQuery) => $subQuery->where('slug', $categorySlug));
+            })
+            ->when($categorySlug === '' && $categoryId !== '', fn ($query) => $query->where('category_id', $categoryId))
             ->when(in_array($status, ['tersedia', 'menipis', 'habis'], true), fn ($query) => $query->where('status', $status))
             ->latest('id')
-            ->paginate(10)
+            ->paginate(5)
             ->withQueryString();
 
-        return view('admin.menus.index', compact('menus', 'categories', 'search', 'categoryId', 'status'));
+        return view('admin.menus.index', compact('menus', 'categories', 'search', 'categorySlug', 'categoryId', 'status'));
     }
 
     public function create(): View
@@ -54,9 +60,11 @@ class MenuController extends Controller
             $data['image'] = 'storage/'.$path;
         }
 
-        Menu::create($data);
+        $menu = Menu::create($data);
 
-        return redirect()->route('admin.menus.index')->with('success', 'Menu berhasil ditambahkan.');
+        return redirect()
+            ->route('admin.menus.index')
+            ->with('success', "Menu \"{$menu->name}\" berhasil ditambahkan.");
     }
 
     public function edit(Menu $menu): View
@@ -86,15 +94,20 @@ class MenuController extends Controller
 
         $menu->update($data);
 
-        return redirect()->route('admin.menus.index')->with('success', 'Menu berhasil diperbarui.');
+        return redirect()
+            ->route('admin.menus.index')
+            ->with('success', "Menu \"{$menu->name}\" berhasil diperbarui.");
     }
 
     public function destroy(Menu $menu): RedirectResponse
     {
+        $menuName = $menu->name;
         $this->deleteStoredImage($menu->image);
         $menu->delete();
 
-        return redirect()->route('admin.menus.index')->with('success', 'Menu berhasil dihapus.');
+        return redirect()
+            ->route('admin.menus.index')
+            ->with('success', "Menu \"{$menuName}\" berhasil dihapus.");
     }
 
     /**

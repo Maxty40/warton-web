@@ -47,9 +47,8 @@ class IngredientController extends Controller
             ->when($status === 'habis', fn ($query) => $query->where('current_stock', '<=', 0))
             ->when($status === 'menipis', fn ($query) => $query->where('current_stock', '>', 0)->whereColumn('current_stock', '<=', 'min_stock'))
             ->when($status === 'aman', fn ($query) => $query->where('current_stock', '>', 0)->whereColumn('current_stock', '>', 'min_stock'))
-            ->orderByRaw('CASE WHEN current_stock <= 0 THEN 0 WHEN current_stock <= min_stock THEN 1 ELSE 2 END')
-            ->orderBy('name')
-            ->paginate(10)
+            ->orderBy('id')
+            ->paginate(6)
             ->withQueryString();
 
         return view('admin.ingredients.index', compact('ingredients', 'categories', 'summary', 'search', 'category', 'status'));
@@ -71,9 +70,11 @@ class IngredientController extends Controller
             $data['image'] = 'storage/'.$path;
         }
 
-        Ingredient::create($data);
+        $ingredient = Ingredient::create($data);
 
-        return redirect()->route('admin.ingredients.index')->with('success', 'Bahan baku berhasil ditambahkan.');
+        return redirect()
+            ->route('admin.ingredients.index')
+            ->with('success', "Bahan baku \"{$ingredient->name}\" berhasil ditambahkan.");
     }
 
     public function edit(Ingredient $ingredient): View
@@ -96,15 +97,20 @@ class IngredientController extends Controller
 
         $ingredient->update($data);
 
-        return redirect()->route('admin.ingredients.index')->with('success', 'Data bahan baku berhasil diperbarui.');
+        return redirect()
+            ->route('admin.ingredients.index')
+            ->with('success', "Bahan baku \"{$ingredient->name}\" berhasil diperbarui.");
     }
 
     public function destroy(Ingredient $ingredient): RedirectResponse
     {
+        $ingredientName = $ingredient->name;
         $this->deleteStoredImage($ingredient->image);
         $ingredient->delete();
 
-        return redirect()->route('admin.ingredients.index')->with('success', 'Bahan baku berhasil dihapus.');
+        return redirect()
+            ->route('admin.ingredients.index')
+            ->with('success', "Bahan baku \"{$ingredientName}\" berhasil dihapus.");
     }
 
     /**
@@ -118,7 +124,7 @@ class IngredientController extends Controller
             'current_stock' => ['required', 'numeric', 'min:0', 'max:999999.99'],
             'unit' => ['required', 'string', 'max:50'],
             'min_stock' => ['required', 'numeric', 'min:0', 'max:999999.99'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ], [
             'name.required' => 'Nama bahan wajib diisi.',
             'category.required' => 'Kategori bahan wajib diisi.',
@@ -128,7 +134,7 @@ class IngredientController extends Controller
             'min_stock.required' => 'Batas minimum stok wajib diisi.',
             'image.image' => 'File harus berupa gambar.',
             'image.mimes' => 'Format gambar yang diizinkan: JPG, JPEG, PNG, atau WEBP.',
-            'image.max' => 'Ukuran gambar maksimal 2 MB.',
+            'image.max' => 'Ukuran gambar maksimal 10 MB.',
         ]);
     }
 
