@@ -28,3 +28,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('ingredients', AdminIngredientController::class)->except(['show']);
     });
 });
+
+Route::get('/run-seed-sekali', function () {
+    \Illuminate\Support\Facades\Artisan::call('db:seed', ['--force' => true]);
+    return 'Seeding selesai!';
+});
